@@ -2,6 +2,7 @@ import { LABELS, cardName, cardShort, cardImg, SUITS, SUIT_NAME, suitOf } from '
 import { VARIANTS, TrickEngine } from './trick-engine.js';
 import { TrucEngine, TRUC_LEVELS, envitOf } from './truc-engine.js';
 import { Host, Viewer } from './share.js';
+import { SPRITES } from './sprites.js';
 import { Stabilizer, TrickTracker, TrucTracker, FreeTracker, VALUE_TABLES } from './trackers.js';
 
 const $ = s => document.querySelector(s);
@@ -24,7 +25,7 @@ const cfg = Object.assign({ game: 'guinote', n: 2, names: ['Jugador 1', 'Jugador
 // ------------------------------------------------------------------ pantalla de inicio
 function renderSetup() {
   $('#gameList').innerHTML = Object.entries(GAMES).map(([id, g]) =>
-    `<button class="game" data-g="${id}" aria-pressed="${cfg.game === id}"><b>${g.name}</b><span>${g.desc}</span></button>`).join('');
+    `<button class="game" data-g="${id}" aria-pressed="${cfg.game === id}">${SPRITES[id]}<b>${g.name}</b><span>${g.desc}</span></button>`).join('');
   const opts = GAMES[cfg.game].players;
   if (!opts.includes(cfg.n)) cfg.n = opts[0];
   $('#nplayers').innerHTML = opts.map(n => `<button data-n="${n}" aria-pressed="${cfg.n === n}">${n}</button>`).join('');
@@ -47,6 +48,10 @@ $('#fileVideo').addEventListener('change', e => { if (e.target.files[0]) start('
 $('#btnGame').addEventListener('click', () => { if (viewing) { location.href = location.pathname; return; } if (confirmSheet('¿Cambiar de juego? Se pierde el marcador de esta partida.', () => location.reload())); });
 $('#btnCfg').addEventListener('click', openSettings);
 renderSetup();
+function screen(id) { document.body.classList.toggle('intro', id === 'intro'); for (const x of ['intro', 'join', 'setup']) $('#' + x).classList.toggle('hide', x !== id); scrollTo(0, 0); }
+$('#goPlayer').addEventListener('click', () => screen('setup'));
+$('#goViewer').addEventListener('click', () => { screen('join'); $('#joinCode').focus(); });
+document.querySelectorAll('[data-back]').forEach(b => b.addEventListener('click', () => screen('intro')));
 
 // ------------------------------------------------------------------ partida
 let tracker = null, eng = null;
@@ -81,7 +86,7 @@ function speak(text) {
 }
 let toastTimer;
 function toast(text, bad) {
-  const t = $('#toast'); t.textContent = text; t.style.background = bad ? 'var(--red)' : 'var(--ink)';
+  const t = $('#toast'); t.textContent = text; t.style.color = bad ? 'var(--red)' : 'var(--yel)';
   t.classList.remove('hide'); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.add('hide'), 3500);
 }
 function renderLog() {
@@ -118,7 +123,7 @@ worker.onmessage = e => {
 
 async function start(source, file) {
   newGame();
-  $('#setup').classList.add('hide'); $('#join').classList.add('hide'); $('#play').classList.remove('hide');
+  $('#setup').classList.add('hide'); $('#join').classList.add('hide'); $('#intro').classList.add('hide'); document.body.classList.remove('intro'); $('#play').classList.remove('hide');
   $('#btnGame').classList.remove('hide'); $('#btnCfg').classList.remove('hide');
   $('#btnGame').textContent = GAMES[cfg.game].name;
   renderLog(); render();
@@ -152,7 +157,7 @@ function hostStream() {
 function renderShare() {
   const el = $('#share'); el.classList.remove('hide');
   if (!host) {
-    el.innerHTML = `<div class="row"><div style="flex:1"><b>Abrir sala para el público</b><div class="muted" style="font-size:14px">Tus compañeros ven en su móvil la grabación y el marcador, como en Kahoot.</div></div><button class="gold" id="btnShare">Abrir sala</button></div>`;
+    el.innerHTML = `<div class="row"><div style="flex:1"><b>Abrir sala para el público</b><div class="muted">Tus compañeros ven en su móvil la grabación y el marcador, como en Kahoot.</div></div><button class="gold" id="btnShare">Abrir sala</button></div>`;
     $('#btnShare').onclick = () => {
       host = new Host(hostStream, () => { renderShareInfo(true); draw(); }, e => toast('Sala: ' + (e.type || e.message), true));
       host.full = () => ({ t: 'board', html: lastBoard, title: GAMES[cfg.game].name, log: logItems.slice(0, 30) });
@@ -185,7 +190,7 @@ function joinRoom(code) {
   if (code.length !== 6) { toast('El código tiene 6 cifras', true); return; }
   viewing = true; viewCode = code;
   document.body.classList.add('viewer');
-  $('#setup').classList.add('hide'); $('#join').classList.add('hide'); $('#play').classList.remove('hide');
+  $('#setup').classList.add('hide'); $('#join').classList.add('hide'); $('#intro').classList.add('hide'); document.body.classList.remove('intro'); $('#play').classList.remove('hide');
   $('#btnGame').classList.remove('hide'); $('#btnGame').textContent = 'Salir';
   $('#loadTxt').textContent = 'Conectando con la partida…'; $('#loadBar').parentElement.classList.add('hide');
   renderLog(); paint([], '', viewChips());
@@ -253,13 +258,13 @@ function paint(boxes, hint, chips) {
   const dpr = devicePixelRatio || 1, R = contentRect();
   overlay.width = R.W * dpr; overlay.height = R.H * dpr;
   const g = overlay.getContext('2d'); g.scale(dpr, dpr);
-  g.lineWidth = 3; g.font = '700 14px "Alegreya Sans", sans-serif';
+  g.lineWidth = 3; g.font = '20px "VT323", monospace';
   for (const [card, x1, y1, x2, y2, score, col] of boxes) {
     const x = R.x + x1 * R.w, y = R.y + y1 * R.h, w = (x2 - x1) * R.w, h = (y2 - y1) * R.h;
-    g.strokeStyle = col; g.strokeRect(x, y, w, h);
+    g.strokeStyle = col; g.shadowColor = col; g.shadowBlur = 12; g.strokeRect(x, y, w, h); g.shadowBlur = 0;
     const txt = `${R.w > 500 ? cardName(card) : cardShort(card)} ${Math.round(score * 100)}%`;
     const tw = g.measureText(txt).width + 10;
-    g.fillStyle = col; g.fillRect(x, Math.max(0, y - 20), tw, 20);
+    g.fillStyle = col; g.fillRect(x, Math.max(0, y - 20), tw, 20); g.shadowBlur = 0;
     g.fillStyle = '#111'; g.fillText(txt, x + 5, Math.max(14, y - 5));
   }
   $('#chips').innerHTML = chips;
