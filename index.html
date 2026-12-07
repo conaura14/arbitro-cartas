@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f3d2a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Árbitro de cartas</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon192.png">
+<link rel="apple-touch-icon" href="icon192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@400;700;800&family=Alegreya+SC:wght@700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: compañero de mesa de bar, claro y rápido de leer a un metro.
+   IDEA: el tapete verde con el marcador de tiza al lado.
+   PICTURE: la cámara en directo con las cartas recuadradas, arriba.
+   COLOUR and TYPE: verde tapete, crema de naipe, rojo copas y oro; Alegreya.
+   LAYOUT: columna única en el móvil: cámara, marcador, mesa, botones, historial. */
+:root{--felt:#0f3d2a;--felt2:#145236;--card:#fbf6ea;--ink:#1d1a16;--muted:#6d665a;--red:#c0262d;--gold:#e2b23c;--line:#e3dccb;--ok:#2f9e5b}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%}
+body{background:var(--felt);color:var(--ink);font:16px/1.45 "Alegreya Sans",system-ui,sans-serif;overflow-x:clip;
+  background-image:radial-gradient(circle at 30% 0%,#1a6644 0,transparent 60%);padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+button,select,input{font:inherit;font-size:16px}
+button{border:0;border-radius:12px;min-height:44px;padding:8px 14px;background:var(--card);color:var(--ink);font-weight:700;cursor:pointer}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+button.pri{background:var(--red);color:#fff}
+button.gold{background:var(--gold);color:#2a1d00}
+button.ghost{background:transparent;color:var(--card);border:1.5px solid #ffffff55}
+button:disabled{opacity:.45}
+.hide{display:none!important}
+header{display:flex;align-items:center;gap:10px;padding:10px 14px;color:var(--card)}
+header h1{font:700 22px/1 "Alegreya SC",serif;margin:0;flex:1;letter-spacing:.5px}
+header .pill{background:#ffffff1f;color:var(--card);border-radius:999px;padding:6px 14px;min-height:36px}
+main{max-width:760px;margin:0 auto;padding:0 12px 40px}
+.panel{background:var(--card);border-radius:18px;padding:14px;margin-top:12px;box-shadow:0 2px 0 #0003}
+.panel h2{font:800 18px/1.2 "Alegreya Sans";margin:0 0 8px}
+.muted{color:var(--muted)}
+/* inicio */
+#setup .games{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.game{display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:2px;padding:14px;border:2px solid var(--line);background:#fff;border-radius:14px}
+.game b{font-size:20px}.game span{font-weight:400;color:var(--muted);font-size:14px}
+.game[aria-pressed=true]{border-color:var(--red);box-shadow:inset 0 0 0 1px var(--red)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.field{display:flex;flex-direction:column;gap:4px;margin-top:12px}
+.field label{font-weight:700}
+input[type=text],select{border:1.5px solid var(--line);border-radius:10px;padding:10px;background:#fff;min-height:44px;width:100%}
+.names{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px}
+.seg{display:inline-flex;background:#efe8d6;border-radius:12px;padding:3px}
+.seg button{background:transparent;min-height:38px}
+.seg button[aria-pressed=true]{background:#fff;box-shadow:0 1px 2px #0002}
+/* cámara */
+#stage{position:relative;background:#000;border-radius:18px;overflow:hidden;margin-top:4px;aspect-ratio:4/3;max-height:52vh;width:100%}
+#stage video,#stage canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+#chips{position:absolute;left:8px;top:8px;display:flex;gap:6px;flex-wrap:wrap}
+.chip{background:#000a;color:#fff;font-size:13px;border-radius:999px;padding:3px 10px}
+#hint{position:absolute;left:8px;right:8px;bottom:8px;background:#000b;color:#fff;border-radius:12px;padding:8px 12px;font-weight:700;text-align:center}
+#loading{position:absolute;inset:0;display:grid;place-items:center;color:#fff;text-align:center;padding:20px}
+.bar{height:8px;background:#ffffff33;border-radius:9px;overflow:hidden;width:min(320px,80vw);margin:10px auto 0}
+.bar i{display:block;height:100%;width:0;background:var(--gold);transition:width .2s}
+/* marcador */
+.score{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.team{border-radius:14px;padding:10px 12px;background:#fff;border:2px solid var(--line)}
+.team.lead{border-color:var(--gold)}
+.team .nm{font-weight:800;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.team .big{font:800 clamp(40px,12vw,58px)/1 "Alegreya Sans";font-variant-numeric:tabular-nums}
+.team .det{font-size:13px;color:var(--muted)}
+.info{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin-top:10px;font-size:15px}
+.info img{height:54px;border-radius:5px;box-shadow:0 1px 3px #0004;vertical-align:middle}
+.mesa{display:flex;gap:8px;flex-wrap:wrap;min-height:64px;align-items:center}
+.mesa figure{margin:0;text-align:center;font-size:12px;color:var(--muted)}
+.mesa img{height:72px;border-radius:6px;box-shadow:0 1px 3px #0004;display:block}
+.prompt{background:#fff4d6;border:2px solid var(--gold);border-radius:14px;padding:10px 12px;margin-top:10px}
+.prompt p{margin:0 0 8px;font-weight:800;font-size:18px}
+.actions{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-top:12px}
+.actions button,.panel .row button:not(.pri):not(.gold){background:#efe8d6}
+.log{list-style:none;margin:0;padding:0;max-height:240px;overflow:auto}
+.log li{padding:6px 0;border-bottom:1px solid var(--line);display:flex;gap:10px}
+.log time{color:var(--muted);font-variant-numeric:tabular-nums;font-size:13px;flex:none;padding-top:2px}
+.log .error{color:var(--red)}
+.trow{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;align-items:center;margin-top:8px}
+.trow b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.plist{display:grid;gap:8px}
+.prow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;background:#fff;border:2px solid var(--line);border-radius:14px;padding:8px 10px}
+.prow .big{font:800 34px/1 "Alegreya Sans";font-variant-numeric:tabular-nums}
+.prow .btns{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.prow button{min-width:44px;background:#efe8d6}
+/* hojas */
+.sheet{position:fixed;inset:0;background:#0008;display:flex;align-items:flex-end;justify-content:center;z-index:10}
+.sheet .box{background:var(--card);width:min(760px,100%);max-height:88vh;overflow:auto;border-radius:20px 20px 0 0;padding:16px 14px calc(16px + env(safe-area-inset-bottom))}
+.grid40{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:4px}
+.grid40 button{padding:0;min-height:0;background:none;border-radius:5px;position:relative}
+.grid40 img{width:100%;display:block;border-radius:5px}
+.grid40 button[data-n]::after{content:attr(data-n);position:absolute;inset:auto 2px 2px auto;background:var(--red);color:#fff;border-radius:999px;font-size:12px;min-width:20px;height:20px;display:grid;place-items:center}
+.grid40 button.sel img{outline:3px solid var(--red)}
+@media(max-width:520px){.grid40{grid-template-columns:repeat(5,minmax(0,1fr))}}
+#toast{position:fixed;left:50%;top:calc(12px + env(safe-area-inset-top));transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:14px;padding:10px 16px;font-weight:700;z-index:20;max-width:92vw;text-align:center;transition:opacity .3s}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+.code{font:800 clamp(38px,11vw,56px)/1 "Alegreya Sans";letter-spacing:6px;font-variant-numeric:tabular-nums}
+.sharebox{display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px;align-items:center}
+.sharebox svg{width:132px;height:132px;background:#fff;border-radius:10px;display:block}
+.sharebox a{color:var(--red);word-break:break-all;font-size:14px}
+@media(max-width:420px){.sharebox{grid-template-columns:1fr}.sharebox svg{margin:auto}}
+body.viewer #board button,body.viewer #board .actions,body.viewer #btnCfg{display:none!important}
+body.viewer #board .prompt p{margin:0}
+footer{color:#ffffffaa;font-size:13px;text-align:center;margin-top:18px}
+</style>
+</head>
+<body>
+<header>
+  <h1>Árbitro de cartas</h1>
+  <button class="pill hide" id="btnGame" aria-label="Cambiar de juego">Guiñote</button>
+  <button class="pill hide" id="btnCfg" aria-label="Ajustes">Ajustes</button>
+</header>
+<main>
+  <!-- Entrar como público -->
+  <section id="join" class="panel">
+    <h2>¿Te han pasado un código? Entra como público</h2>
+    <div class="row"><input type="text" id="joinCode" inputmode="numeric" maxlength="6" placeholder="Código de 6 cifras" style="width:auto;flex:1;font-size:22px;letter-spacing:4px;text-align:center" aria-label="Código de la partida">
+      <button class="pri" id="btnJoin">Ver partida</button></div>
+  </section>
+  <!-- Pantalla de inicio -->
+  <section id="setup" class="panel">
+    <h2>¿Grabas tú? ¿A qué jugáis?</h2>
+    <div class="games" id="gameList"></div>
+    <div class="field"><label>Jugadores</label><div class="seg" id="nplayers"></div></div>
+    <div class="field"><label>Nombres, en orden de juego</label><div class="names" id="names"></div>
+      <span class="muted" id="teamsNote" style="font-size:14px"></span></div>
+    <div class="field" id="libreField"><label for="valTable">Valor de las cartas (modo libre)</label><select id="valTable"></select></div>
+    <div class="field"><label><input type="checkbox" id="voice" checked> Que hable (voz en castellano)</label></div>
+    <div class="row" style="margin-top:14px">
+      <button class="pri" id="btnStart">Abrir cámara y empezar</button>
+      <label class="muted" style="cursor:pointer"><input type="file" id="fileVideo" accept="video/*,image/*" class="hide">
+        <span style="text-decoration:underline">o probar con un vídeo / foto</span></label>
+    </div>
+    <p class="muted" style="font-size:14px;margin:12px 0 0">La primera vez descarga el modelo (36 MB). Todo funciona en el móvil: no se sube ningún vídeo a ningún sitio.</p>
+  </section>
+
+  <!-- Partida -->
+  <section id="play" class="hide">
+    <div id="stage">
+      <video id="video" playsinline muted autoplay></video>
+      <canvas id="overlay"></canvas>
+      <div id="chips"></div>
+      <div id="hint" class="hide"></div>
+      <div id="loading"><div><b id="loadTxt">Cargando el modelo…</b><div class="bar"><i id="loadBar"></i></div></div></div>
+    </div>
+    <div id="share" class="panel hide"></div>
+    <div id="board"></div>
+    <div class="panel"><h2>Historial</h2><ul class="log" id="log"></ul></div>
+  </section>
+  <footer>Detector YOLO26s entrenado con la baraja española · funciona sin conexión una vez cargado</footer>
+</main>
+
+<div id="sheet" class="sheet hide" role="dialog" aria-modal="true"><div class="box" id="sheetBox"></div></div>
+<div id="toast" class="hide"></div>
+<script src="vendor/peerjs.min.js"></script>
+<script src="vendor/qrcode.js"></script>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
