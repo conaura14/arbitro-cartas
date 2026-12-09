@@ -56,7 +56,34 @@ function iou(a, b) {
   return ua > 0 ? inter / ua : 0;
 }
 
-async function detect(bitmap, conf) {
+// Pre-proceso del temario (T2): normalización min-max por percentil 2 % + gamma para llevar la media a 0,5.
+// En "auto" sólo se aplica si la imagen está oscura o con poco contraste (poca luz).
+function enhance(d, px, py, nw, nh, mode) {
+  if (mode === 'off') return null;
+  const hist = new Uint32Array(256); let n = 0, sum = 0;
+  for (let y = Math.ceil(py); y < py + nh - 1; y += 2) for (let x = Math.ceil(px); x < px + nw - 1; x += 2) {
+    const j = (y * S + x) * 4, v = (0.299 * d[j] + 0.587 * d[j + 1] + 0.114 * d[j + 2]) | 0; hist[v]++; n++; sum += v;
+  }
+  const lim = n * 0.02; let lo = 0, hi = 255, acc = 0;
+  for (let i = 0; i < 256; i++) { acc += hist[i]; if (acc >= lim) { lo = i; break; } }
+  acc = 0; for (let i = 255; i >= 0; i--) { acc += hist[i]; if (acc >= lim) { hi = i; break; } }
+  hi = Math.max(hi, lo + 1);
+  const mean = sum / Math.max(1, n);
+  const dark = mean < 85, flat = hi - lo < 150;
+  const stats = { mean: Math.round(mean), lo, hi, gamma: 1, applied: false };
+  if (mode === 'auto' && !dark && !flat) return stats;
+  const mN = Math.max(0.02, Math.min(0.98, (mean - lo) / (hi - lo)));
+  const gamma = Math.max(0.45, Math.min(1.6, Math.log(0.5) / Math.log(mN)));
+  const lut = new Uint8ClampedArray(256);
+  for (let v = 0; v < 256; v++) lut[v] = 255 * Math.pow(Math.max(0, Math.min(1, (v - lo) / (hi - lo))), gamma);
+  for (let y = Math.ceil(py); y < py + nh; y++) for (let x = Math.ceil(px); x < px + nw; x++) {
+    const j = (y * S + x) * 4; d[j] = lut[d[j]]; d[j + 1] = lut[d[j + 1]]; d[j + 2] = lut[d[j + 2]];
+  }
+  return Object.assign(stats, { gamma: +gamma.toFixed(2), applied: true });
+}
+
+let lastStats = null;
+async function detect(bitmap, conf, mode) {
   const w = bitmap.width, h = bitmap.height;
   const r = Math.min(S / w, S / h);
   const nw = Math.round(w * r), nh = Math.round(h * r);
@@ -66,6 +93,7 @@ async function detect(bitmap, conf) {
   ctx.drawImage(bitmap, px, py, nw, nh);
   bitmap.close();
   const d = ctx.getImageData(0, 0, S, S).data;
+  lastStats = enhance(d, px, py, nw, nh, mode || 'auto');
   const A = S * S;
   for (let i = 0, j = 0; i < A; i++, j += 4) {
     input[i] = d[j] / 255; input[i + A] = d[j + 1] / 255; input[i + 2 * A] = d[j + 2] / 255;
@@ -107,12 +135,12 @@ onmessage = async (e) => {
     } else if (m.type === 'frame') {
       const t0 = performance.now();
       let dets;
-      try { dets = await detect(m.bitmap, m.conf); }
+      try { dets = await detect(m.bitmap, m.conf, m.enhance); }
       catch (err) {
         if (ep === 'webgpu') { session = await createSession('wasm'); postMessage({ type: 'ready', ep }); dets = []; }
         else throw err;
       }
-      postMessage({ type: 'dets', id: m.id, dets, ms: performance.now() - t0 });
+      postMessage({ type: 'dets', id: m.id, dets, ms: performance.now() - t0, stats: lastStats });
     }
   } catch (err) {
     postMessage({ type: 'error', text: String(err && err.message || err), id: m.id });

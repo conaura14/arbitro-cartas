@@ -17,3 +17,12 @@ Para probarla en el ordenador: `python3 -m http.server 8000` dentro de la carpet
 ## Sala para el público (tipo Kahoot)
 El móvil que graba pulsa «Abrir sala»: sale un código de 6 cifras, un QR y un enlace. Los demás abren la web, ponen el código (o escanean el QR) y ven la grabación en directo con las cartas marcadas, el marcador y el historial, sin botones.
 El vídeo va directo de móvil a móvil (WebRTC con PeerJS); el servidor público de PeerJS solo sirve para que se encuentren. Cada espectador es una subida de vídeo más para el móvil que graba: con más de 6-8 personas puede ir justo.
+
+## Novedades
+- **Cantes automáticos** (las 20 y las 40) y avisos de triunfo y de arrastre.
+- **Sonidos arcade** y pantalla **GAME OVER** con el ganador.
+- **HI SCORES**: historial de partidas y ranking de jugadores, guardado en el móvil.
+- **Repetición** de la última baza (fotogramas + orden de las cartas).
+- **Grada**: el público manda emojis y mensajes que salen en todos los móviles.
+- **Sin cámara**: tocas las cartas en una rejilla y la app cuenta igual.
+- **Modo laboratorio** (botón «Lab»): gris, histograma, normalización por percentil + gamma, Sobel, Canny, Otsu, componentes conexas y perspectiva (homografía) en directo.

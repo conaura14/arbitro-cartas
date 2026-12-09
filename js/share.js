@@ -42,6 +42,7 @@ export class Host {
         if (stream) conn.mediaCall = peer.call(conn.peer, stream);
         this.onCount(this.conns.size);
       });
+      conn.on('data', m => { try { this.onData?.(conn, m); } catch {} });
       const bye = () => { if (this.conns.delete(conn)) { try { conn.mediaCall?.close(); } catch {} this.onCount(this.conns.size); } };
       conn.on('close', bye); conn.on('error', bye);
     });
@@ -64,6 +65,7 @@ export class Viewer {
       this.conn = conn;
       conn.on('open', () => { opened = true; h.open(); });
       conn.on('data', h.data);
+      this.send = m => { if (conn.open) conn.send(m); };
       conn.on('close', h.close);
     });
     peer.on('call', call => { call.answer(); call.on('stream', h.stream); });

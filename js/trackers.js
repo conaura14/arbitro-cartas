@@ -56,7 +56,9 @@ export class TrickTracker extends BaseTracker {
     this.pendingCante = null; this.pendingPair = [];
     this.errorKey = null; this.warnedExtra = false;
     this.muestraActive = false; this.relearn = false;
+    this.autoCantes = true; this.prevPhase = null;
   }
+  teamNames(t) { return this.names.filter((_, i) => i % 2 === t); }
   teamLabel(t) {
     if (this.eng.n === 2) return this.names[t];
     return `${this.names[t]} y ${this.names[t + 2]}`;
@@ -68,6 +70,7 @@ export class TrickTracker extends BaseTracker {
     for (const c of [...this.shown]) if (!this.visible.has(c)) this.shown.delete(c);
     for (const c of [...this.notCante]) if (!this.visible.has(c)) this.notCante.delete(c);
     this.order = [];
+    this._phaseWatch();
     if (s.finished) { this.hint = 'Mano terminada. Pulsa «Nueva mano» para seguir.'; return; }
 
     // Corregir muestra
@@ -84,7 +87,7 @@ export class TrickTracker extends BaseTracker {
       if (c.length === 1 && t - since(c[0], t) >= this.cfg.muestraHold) {
         e.setTrump(c[0].card);
         this.muestraActive = true;
-        this.emit('muestra', `Pinta en ${SUIT_NAME[suitOf(c[0].card)].toLowerCase()}`, { card: c[0].card });
+        this.emit('muestra', `Triunfo: ${SUIT_NAME[suitOf(c[0].card)].toLowerCase()}. Pinta en ${SUIT_NAME[suitOf(c[0].card)].toLowerCase()}`, { card: c[0].card });
       }
       return;
     }
@@ -130,10 +133,17 @@ export class TrickTracker extends BaseTracker {
     }
   }
 
+  _phaseWatch() {
+    const ph = this.eng.phase;
+    if (ph === 'arrastre' && this.prevPhase === 'monte')
+      this.emit('aviso', `¡Arrastre! Se acabó el monte: hay que asistir y montar. Triunfo ${SUIT_NAME[this.eng.s.trumpSuit].toLowerCase()}`, { sfx: 'triunfo' });
+    this.prevPhase = ph;
+  }
   registerTrick(cards, key = null) {
     const e = this.eng;
     try {
       const r = e.registerTrick(cards);
+      this._phaseWatch();
       this.errorKey = null;
       const tot = r.points + r.bonus;
       let txt = `Baza para ${this.name(r.winner)}, ${tot} tanto${tot === 1 ? '' : 's'}`;
@@ -168,6 +178,7 @@ export class TrickTracker extends BaseTracker {
     if (w == null || !e.canteAllowed(w, suitOf(a.card))) return false;
     this.pendingCante = suitOf(a.card); this.pendingPair = [a.card, b.card];
     const pts = this.pendingCante === e.s.trumpSuit ? 40 : 20;
+    if (this.autoCantes) { this.confirmCante(); return true; }
     this.emit('cante_pendiente', `¿Las ${pts} en ${SUIT_NAME[this.pendingCante].toLowerCase()}?`, { pts });
     return true;
   }
@@ -213,8 +224,8 @@ export class TrickTracker extends BaseTracker {
     const e = this.eng, w = e.handWinner(), a = e.total(0), b = e.total(1);
     if (w === null) {
       if (e.v.vueltas) this.emit('fin', `Nadie llega a ${e.v.target}: ${a} a ${b}. Se juega de vueltas`, { winner: null });
-      else this.emit('fin', `Empate a ${a}`, { winner: null });
-    } else this.emit('fin', `Gana la mano ${this.teamLabel(w)}, ${a} a ${b}`, { winner: w });
+      else this.emit('fin', `Empate a ${a}`, { winner: null, record: true, score: `${a} - ${b}`, winners: [] });
+    } else this.emit('fin', `Gana la mano ${this.teamLabel(w)}, ${a} a ${b}`, { winner: w, record: true, score: `${a} - ${b}`, winners: this.teamNames(w), title: this.teamLabel(w) });
   }
   newHand() {
     this.eng.newHand(); this.muestraActive = false; this.pendingCante = null; this.pendingPair = [];
@@ -233,6 +244,7 @@ export class TrucTracker extends BaseTracker {
     this.eng = engine; this.errorKey = null; this.clearSince = null; this.envitSeen = null;
   }
   teamLabel(t) { return this.eng.n === 2 ? this.names[t] : `${this.names[t]} y ${this.names[t + 2]}`; }
+  teamNames(t) { return this.names.filter((_, i) => i % 2 === t); }
   update(stable, t) {
     this._visible(stable, t);
     const e = this.eng, r = e.ronda, n = e.n;
@@ -282,8 +294,8 @@ export class TrucTracker extends BaseTracker {
   _camaCheck(before, beforeP) {
     const s = this.eng.s;
     for (const t of [0, 1]) {
-      if (s.partides[t] > beforeP[t]) this.emit('fin', `¡${this.teamLabel(t)} gana la partida!`, { winner: t });
-      else if (s.cames[t] > before[t]) this.emit('fin', `${this.teamLabel(t)} gana la cama`, { winner: t });
+      if (s.partides[t] > beforeP[t]) this.emit('fin', `¡${this.teamLabel(t)} gana la partida!`, { winner: t, record: true, winners: this.teamNames(t), title: this.teamLabel(t), score: 'Partida: 2 cames' });
+      else if (s.cames[t] > before[t]) this.emit('fin', `${this.teamLabel(t)} gana la cama`, { winner: t, record: true, winners: this.teamNames(t), title: this.teamLabel(t), score: `Cama ${s.cames[0]} - ${s.cames[1]}` });
     }
   }
   act(fn, ok) {
@@ -326,4 +338,10 @@ export class FreeTracker extends BaseTracker {
     for (const c of this.order) this.frozen.add(c);
   }
   undo() { if (this.undoStack.length) { this.scores = this.undoStack.pop(); this.emit('aviso', 'Deshecho'); } }
+  finish() {
+    const max = Math.max(...this.scores);
+    const winners = this.names.filter((_, i) => this.scores[i] === max);
+    this.emit('fin', `Gana ${winners.join(' y ')} con ${max}`, { record: true, winners, title: winners.join(' y '), score: this.scores.join(' - ') });
+    this.undoStack.push([...this.scores]); this.scores = this.scores.map(() => 0);
+  }
 }
