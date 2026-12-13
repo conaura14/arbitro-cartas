@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#1b0634">
+<meta name="theme-color" content="#f6d6da">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Guiñotrón 3000</title>
@@ -20,16 +20,28 @@
    LAYOUT: columna única: marquesina, pantalla, marcador tipo HI SCORE, mesa, botonera, historial. */
 :root{color-scheme:dark;--bg:#1b0634;--bg2:#3a0a5c;--panel:#12041f;--ink:#f4eaff;--muted:#b9a3d6;--mag:#ff3ec9;--cyan:#29e7ff;--yel:#ffd23f;--org:#ff7a1a;--red:#ff2e4d;--grn:#35e07a;--lila:#c38bff;--line:#3d1d63}
 *{box-sizing:border-box;min-width:0}
-html,body{margin:0;min-height:100%}html{background:#1b0634}
+html,body{margin:0;min-height:100%}html{background:#2a0a3d}
 body.intro header{display:none}
 header h1{white-space:nowrap;overflow:hidden}
-body{background:linear-gradient(#12022a 0%,var(--bg2) 55%,#6b1580 78%,#1b0634 100%) fixed;color:var(--ink);font:21px/1.25 "VT323",ui-monospace,monospace;overflow-x:clip;
+body{background:linear-gradient(#2a0a3d 0%,#5a1460 40%,#c9407f 72%,#f4b8c6 86%,#f6d6da 100%) fixed;color:var(--ink);font:21px/1.25 "VT323",ui-monospace,monospace;overflow-x:clip;
   padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 /* horizonte: sol a rayas, estrellas y rejilla */
 body::before{content:"";position:fixed;z-index:-1;width:min(60vw,340px);aspect-ratio:1;right:6vw;top:6vh;border-radius:50%;
   background:repeating-linear-gradient(#0000 0 58%,#3a0a5c 58% 61%,#0000 61% 66%,#3a0a5c 66% 70%,#0000 70% 76%,#3a0a5c 76% 81%,#0000 81% 87%,#3a0a5c 87% 93%),linear-gradient(#ffe27a,#ff9a3c 55%,#ff3ec9);opacity:.55}
 body::after{content:"";position:fixed;z-index:-1;left:-50%;right:-50%;bottom:0;height:34vh;transform:perspective(260px) rotateX(58deg);transform-origin:bottom;
   background:linear-gradient(90deg,#ff3ec955 2px,#0000 2px) 0 0/48px 48px,linear-gradient(#ff3ec955 2px,#0000 2px) 0 0/48px 48px,linear-gradient(#0000,#2a0640)}
+/* decoración de la portada (redibujada), sin quitar el arcade */
+#decor{position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden}
+.dc{position:absolute;filter:drop-shadow(0 6px 0 #0004);transition:opacity .4s}
+.d-rib1{left:-6vw;top:-2vh;width:min(46vw,380px);transform:rotate(-8deg)}
+.d-rib2{right:-6vw;bottom:-4vh;width:min(46vw,380px);transform:rotate(172deg) scaleX(-1)}
+.d-burst{right:-3vw;top:2vh;width:min(26vw,190px);animation:spin 40s linear infinite}
+.d-loose{right:min(14vw,120px);top:4vh;width:min(24vw,190px)}
+.d-king{left:2vw;bottom:3vh;width:min(18vw,130px);transform:rotate(-6deg)}
+.d-chips{left:min(14vw,120px);bottom:2vh;width:min(26vw,210px)}
+@keyframes spin{to{transform:rotate(360deg)}}
+body:not(.intro) .dc{opacity:.45}
+@media(max-width:600px){.d-loose{top:auto;bottom:38vh;right:-8vw;width:30vw;opacity:.9}.d-burst{width:30vw}.d-rib2{bottom:-2vh}}
 button,select,input{font:inherit}
 button{border:0;border-radius:10px;min-height:44px;padding:8px 14px;background:#2a0c47;color:var(--cyan);font:20px/1 "VT323",monospace;text-transform:uppercase;letter-spacing:1px;cursor:pointer;
   box-shadow:inset 0 0 0 2px var(--cyan),0 4px 0 #0b0216;transition:transform .05s}
@@ -198,9 +210,91 @@ body.viewer #board button,body.viewer #board .actions,body.viewer #btnCfg{displa
 body.viewer #board .prompt p{margin:0}
 footer{color:var(--muted);font-size:17px;text-align:center;margin-top:22px}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+/* ===== Paleta de la portada: arcade claro (rosa, negro, amarillo, morado, naranja) ===== */
+:root{color-scheme:light;--bg:#f6d6da;--panel:#fffdf7;--ink:#1a1320;--muted:#6b5a6e;--mag:#e8559a;--cyan:#4a4f9e;--yel:#f2c138;--org:#ec6a35;--red:#d8402f;--grn:#2f8a50;--lila:#4a4f9e;--line:#1a1320}
+html{background:#f6d6da}
+body{background:transparent;color:var(--ink)}
+.hi{color:#fff}
+body::before{opacity:.35;background:repeating-linear-gradient(#0000 0 58%,#f6d6da 58% 61%,#0000 61% 66%,#f6d6da 66% 70%,#0000 70% 76%,#f6d6da 76% 81%,#0000 81% 87%,#f6d6da 87% 93%),linear-gradient(#f2c138,#ec6a35 55%,#e8559a)}
+body::after{background:linear-gradient(90deg,#e8559a44 2px,#0000 2px) 0 0/48px 48px,linear-gradient(#e8559a44 2px,#0000 2px) 0 0/48px 48px}
+header{background:var(--panel);box-shadow:0 0 0 3px var(--ink),6px 6px 0 3px var(--ink)}
+header h1{background:none;color:var(--ink);-webkit-background-clip:initial;background-clip:initial;filter:none;text-shadow:3px 3px 0 var(--mag)}
+header .pill{background:var(--panel);color:var(--ink);box-shadow:inset 0 0 0 2.5px var(--ink),0 4px 0 var(--ink)}
+.panel{background:var(--panel);box-shadow:0 0 0 3px var(--ink),7px 7px 0 3px var(--ink);margin-top:18px}
+.panel h2{color:var(--ink);text-shadow:2px 2px 0 var(--mag)}
+.muted{color:var(--muted)}
+button{background:var(--panel);color:var(--ink);box-shadow:inset 0 0 0 2.5px var(--ink),0 4px 0 var(--ink)}
+button:active{box-shadow:inset 0 0 0 2.5px var(--ink),0 1px 0 var(--ink)}
+button.pri{background:radial-gradient(circle at 35% 30%,#ff8f7e,var(--red) 60%,#9e2418);color:#fff;box-shadow:inset 0 0 0 2.5px var(--ink),0 4px 0 var(--ink)}
+button.gold{background:radial-gradient(circle at 35% 30%,#fff1a8,var(--yel) 60%,#c99a12);color:var(--ink);box-shadow:inset 0 0 0 2.5px var(--ink),0 4px 0 var(--ink)}
+.game{background:#fff;color:var(--ink);box-shadow:inset 0 0 0 2.5px var(--ink),0 4px 0 var(--ink)}
+.game b{color:var(--ink);text-shadow:2px 2px 0 var(--yel)}.game span{color:var(--muted)}
+.game[aria-pressed=true]{background:#fde3ec;box-shadow:inset 0 0 0 3.5px var(--mag),0 4px 0 var(--ink)}
+.field label{color:var(--cyan)}
+input[type=text],select{background:#fff;color:var(--ink);border:2.5px solid var(--ink)}
+.seg button[aria-pressed=true]{background:var(--mag);color:#fff}
+#stage{box-shadow:0 0 0 7px var(--panel),0 0 0 10px var(--ink),8px 8px 0 10px var(--ink);margin-top:20px}
+.team{background:#fff;box-shadow:inset 0 0 0 3px var(--ink)}
+.team.lead{background:#fff5d1;box-shadow:inset 0 0 0 3px var(--ink),0 0 0 3px var(--yel)}
+.team .nm{color:var(--cyan)}.team.lead .nm::before{color:var(--mag)}
+.big{filter:drop-shadow(2px 2px 0 var(--ink)) drop-shadow(-1px -1px 0 var(--ink))}
+.team .det{color:var(--muted)}
+.info b{color:var(--red)}
+.info img{box-shadow:0 0 0 2.5px var(--ink)}
+.mesa figure{color:var(--cyan)}.mesa img{box-shadow:0 0 0 2.5px var(--ink),3px 3px 0 2.5px var(--mag)}
+.prompt{background:#fff5d1;box-shadow:inset 0 0 0 3px var(--ink),5px 5px 0 0 var(--ink)}
+.prompt p{color:var(--ink)}
+.actions{border-top-color:#1a132033}
+.actions button,.panel .row button:not(.pri):not(.gold){color:var(--cyan)}
+.actions button:hover,.panel .row button:not(.pri):not(.gold):hover{color:var(--mag)}
+.log li{color:var(--ink);border-bottom-color:#1a132026}
+.trow b,.prow b{color:var(--cyan)}
+.prow{background:#fff;box-shadow:inset 0 0 0 3px var(--ink)}
+.sheet{background:#1a132099}
+.sheet .box{background:var(--panel);box-shadow:0 0 0 3px var(--ink)}
+.sheet h2{color:var(--ink);text-shadow:2px 2px 0 var(--mag)}
+#toast{background:var(--ink);color:var(--yel)}
+.code{color:var(--mag);text-shadow:3px 3px 0 var(--ink)}
+.sharebox a{color:var(--cyan)}.sharebox svg{box-shadow:0 0 0 3px var(--ink)}
+footer{color:var(--ink)}
+.back{color:var(--cyan)}
+/* máquina */
+.cab{background:linear-gradient(90deg,#c9407f,var(--mag) 10%,var(--mag) 90%,#c9407f);box-shadow:0 0 0 4px var(--ink),10px 10px 0 4px var(--ink)}
+.marq{background:var(--yel);box-shadow:inset 0 0 0 3px var(--ink)}
+.marq b{background:none;color:var(--ink);-webkit-background-clip:initial;background-clip:initial;filter:none;text-shadow:3px 3px 0 #fff}
+.crt{background:linear-gradient(#ffffff14 1px,#0000 1px) 0 0/18px 18px,linear-gradient(90deg,#ffffff14 1px,#0000 1px) 0 0/18px 18px,radial-gradient(ellipse,#5a5fb8,#2d3078 85%);box-shadow:0 0 0 8px var(--ink),0 0 0 11px #fffdf7,inset 0 0 30px #0006}
+.tag{color:var(--yel)}
+.deck{background:var(--panel);box-shadow:inset 0 0 0 3px var(--ink),0 6px 0 var(--ink)}
+.arc i{box-shadow:0 0 0 3px var(--ink),0 6px 0 var(--ink),inset 0 -6px 0 #0003}
+.arc.red span{color:var(--red)}.arc.yel span{color:#b07a00}.arc span{text-shadow:none}
+.arc small{color:var(--muted)}
+.foot{color:var(--ink)}.slot{background:var(--ink);box-shadow:0 0 0 3px #fffdf7}
+.hiscore{color:var(--ink);text-shadow:2px 2px 0 var(--yel)}
+/* GAME OVER, récords, lab, grada */
+#gameover{background:#f6d6dae6}
+.go-box{background:var(--panel);box-shadow:0 0 0 4px var(--ink),10px 10px 0 4px var(--ink)}
+.go-box::after{display:none}
+.go-title{color:var(--red);text-shadow:4px 4px 0 var(--ink)}
+.go-win{color:var(--cyan)}.go-win b{filter:drop-shadow(2px 2px 0 var(--ink))}
+.go-score{color:var(--mag)}.go-coin{color:var(--muted)}
+.rank li{border-bottom-color:#1a132026}.rank .pos{color:var(--mag)}.rank b{color:var(--cyan)}
+.emobar button{background:#fff;box-shadow:inset 0 0 0 2.5px var(--ink),0 3px 0 var(--ink)}
+#gradaList li{color:var(--ink)}#gradaList b{color:var(--mag)}
+.lab figure{background:#fff;box-shadow:inset 0 0 0 2.5px var(--ink)}
+.lab figcaption{color:var(--ink)}.lab figcaption b{color:var(--mag)}.lab code{color:var(--cyan)}
+.replay{box-shadow:0 0 0 3px var(--ink)}
+.grid40 button.sel img{outline:3px solid var(--mag)}
+body:not(.intro) .dc{opacity:.75}
 </style>
 </head>
 <body class="intro">
+<div id="decor" aria-hidden="true">
+  <img src="decor/ribbon.svg" class="dc d-rib1" alt=""><img src="decor/ribbon2.svg" class="dc d-rib2" alt="">
+  <img src="decor/burst.svg" class="dc d-burst" alt=""><img src="decor/loose.svg" class="dc d-loose" alt="">
+  <img src="decor/king.svg" class="dc d-king" alt=""><img src="decor/chips.svg" class="dc d-chips" alt="">
+</div>
+
 <header>
   <h1>GUIÑOTRÓN 3000</h1>
   <button class="pill hide" id="btnGame" aria-label="Cambiar de juego">Guiñote</button>
