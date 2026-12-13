@@ -228,7 +228,7 @@ function joinRoom(code) {
       if (!m || typeof m !== 'object') return;
       if (m.t === 'board') {
         if (m.html !== lastBoard) { $('#board').innerHTML = m.html; lastBoard = m.html; }
-        if (m.title && m.title !== viewTitle) { viewTitle = m.title; document.title = `${m.title} · en directo`; $('#btnGame').textContent = 'Salir'; }
+        if (m.title && m.title !== viewTitle) { viewTitle = m.title; document.title = `Guiñotrón 3000 · ${m.title} en directo`; $('#btnGame').textContent = 'Salir'; }
         if (m.log) { logItems.length = 0; logItems.push(...m.log); renderLog(); }
         if (m.nocam) { $('#stage').classList.add('hide'); }
         if (m.chat) { chatItems.length = 0; chatItems.push(...m.chat); renderGrada(); }

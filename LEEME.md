@@ -1,4 +1,6 @@
-# Árbitro de cartas (baraja española)
+# Guiñotrón 3000 · el árbitro que no se deja sobornar
+
+Árbitro de cartas para la baraja española.
 
 Web app para el móvil: con la cámara en directo reconoce las cartas (modelo YOLO26s del trabajo de guiñote, exportado a ONNX) y lleva el marcador.
 
